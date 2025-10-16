@@ -1,3 +1,85 @@
+server:
+  port: 8181
 spring:
+  messages:
+    encoding: UTF-8
+  docker:
+    compose:
+      enabled: true
+      file: docker-compose.yml
+      lifecycle-management: start_and_stop
+  main:
+    allow-circular-references: true
   application:
     name: DATASearchEngine
+  data:
+    rest:
+      base-path: /rest
+  datasource:
+    url: jdbc:postgresql://localhost:5433/${PG_DATABASE:-DATASearchEngine_mainDb}
+    username: ${PG_USERNAME:-postgres}
+    password: ${PG_PASSWORD:-postgres}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    generate-ddl: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+    show-sql: true
+    open-in-view: true
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 0
+    create-schemas: true
+    default-schema: datasearchengine
+    locations: classpath:db/migration
+  elasticsearch:
+    uris: http://localhost:9200
+management:
+  endpoints:
+    access:
+      default: read_only
+    web:
+      exposure:
+        include: "*"
+      base-path: /monitor
+  health:
+    defaults:
+      enabled: true
+    rabbit:
+      enabled: true
+  endpoint:
+    health:
+      show-details: always
+      show-components: always
+app:
+  rabbitmq:
+    exchange-name: etl-e
+    queue-name: etl-q
+    queue-type: quorum
+    delivery-limit: 3
+    message-ttl: 43200000
+    routing-key: data.item.*
+    dl-exchange-name: etl-dle
+    dl-queue-name: etl-dlq
+    dl-queue-type: classic
+    dl-message-ttl: 86400000
+    dl-routing-key: dl.data.item.*
+    retry-max-attempts: 3
+    retry-initial-interval: 2000
+    retry-multiplier: 2
+    retry-max-interval: 10000
+logging:
+  level:
+    ru.pricat: DEBUG
+    org.springframework.amqp: INFO
+    org.springframework.integration: INFO
+    software.amazon.awssdk: INFO
+  file:
+    name: logs/datasearchengine.log
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
